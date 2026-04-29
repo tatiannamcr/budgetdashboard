@@ -1,0 +1,291 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .dash { padding: 1.25rem 0; }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+  .metric-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .metric-value.positive { color: #1D9E75; }
+  .metric-value.negative { color: #D85A30; }
+  .metric-sub { font-size: 12px; color: var(--color-text-tertiary); margin-top: 3px; }
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 1.5rem; }
+  .chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; }
+  .chart-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 12px; }
+  .chart-wrap { position: relative; width: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--color-text-secondary); }
+  .legend span { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .table-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; margin-bottom: 1.5rem; }
+  .entry-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .entry-table th { text-align: left; color: var(--color-text-secondary); font-weight: 500; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .entry-table td { padding: 8px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); }
+  .entry-table tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 500; }
+  .badge-income { background: #E1F5EE; color: #0F6E56; }
+  .badge-bill { background: #FAECE7; color: #993C1D; }
+  .badge-saving { background: #E6F1FB; color: #185FA5; }
+  .badge-invest { background: #EEEDFE; color: #3C3489; }
+  .add-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; margin-top: 12px; align-items: center; }
+  .add-row input, .add-row select { font-size: 13px; padding: 6px 10px; }
+  .add-row button { font-size: 13px; padding: 6px 14px; white-space: nowrap; }
+  .week-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+  .week-nav button { padding: 4px 12px; font-size: 13px; }
+  .week-label { font-size: 14px; font-weight: 500; color: var(--color-text-primary); min-width: 160px; text-align: center; }
+  @media (max-width: 500px) { .charts-row { grid-template-columns: 1fr; } .add-row { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<div class="dash">
+  <h2 class="sr-only">Personal finance dashboard — weekly income, bills, savings and investments tracker</h2>
+
+  <div class="week-nav">
+    <button onclick="changeWeek(-1)">&#8592;</button>
+    <span class="week-label" id="weekLabel"></span>
+    <button onclick="changeWeek(1)">&#8594;</button>
+  </div>
+
+  <div class="metric-grid" id="metricGrid"></div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Weekly breakdown</div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:#1D9E75"></span>Income</span>
+        <span><span class="legend-dot" style="background:#D85A30"></span>Bills</span>
+        <span><span class="legend-dot" style="background:#378ADD"></span>Savings</span>
+        <span><span class="legend-dot" style="background:#7F77DD"></span>Investments</span>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="barChart" role="img" aria-label="Bar chart showing income, bills, savings and investments for the current week"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Allocation</div>
+      <div class="chart-wrap" style="height:220px"><canvas id="doughnut" role="img" aria-label="Doughnut chart showing allocation of finances"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="chart-title">Entries this week</div>
+    <table class="entry-table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>Category</th>
+          <th>Day</th>
+          <th style="text-align:right">Amount</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="entryBody"></tbody>
+    </table>
+    <div class="add-row">
+      <input type="text" id="newDesc" placeholder="Description" />
+      <select id="newCat">
+        <option value="income">Income</option>
+        <option value="bill">Bill</option>
+        <option value="saving">Saving</option>
+        <option value="invest">Investment</option>
+      </select>
+      <input type="number" id="newAmt" placeholder="$0.00" min="0" step="0.01" />
+      <button onclick="addEntry()">+ Add</button>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Last 6 weeks — net cash flow</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#1D9E75"></span>Net flow</span>
+    </div>
+    <div class="chart-wrap" style="height:160px"><canvas id="lineChart" role="img" aria-label="Line chart of net cash flow over the last 6 weeks"></canvas></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const CATS = { income:'Income', bill:'Bill', saving:'Saving', invest:'Investment' };
+const CAT_COLORS = { income:'#1D9E75', bill:'#D85A30', saving:'#378ADD', invest:'#7F77DD' };
+const CAT_BADGE = { income:'badge-income', bill:'badge-bill', saving:'badge-saving', invest:'badge-invest' };
+
+function getMonday(d) {
+  const dt = new Date(d);
+  const day = dt.getDay();
+  const diff = (day === 0 ? -6 : 1 - day);
+  dt.setDate(dt.getDate() + diff);
+  dt.setHours(0,0,0,0);
+  return dt;
+}
+
+function weekKey(mon) {
+  return mon.toISOString().slice(0,10);
+}
+
+function weekLabel(mon) {
+  const end = new Date(mon); end.setDate(end.getDate()+6);
+  const fmt = d => d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  return fmt(mon) + ' – ' + fmt(end);
+}
+
+let currentMonday = getMonday(new Date());
+let allData = {};
+
+function getWeek(mon) {
+  const k = weekKey(mon);
+  if (!allData[k]) allData[k] = [];
+  return allData[k];
+}
+
+function seedDemo() {
+  const k = weekKey(currentMonday);
+  allData[k] = [
+    {id:1, desc:'Salary', cat:'income', day:'Mon', amt:2400},
+    {id:2, desc:'Freelance', cat:'income', day:'Wed', amt:350},
+    {id:3, desc:'Rent', cat:'bill', day:'Mon', amt:900},
+    {id:4, desc:'Utilities', cat:'bill', day:'Tue', amt:120},
+    {id:5, desc:'Groceries', cat:'bill', day:'Thu', amt:85},
+    {id:6, desc:'Subscriptions', cat:'bill', day:'Fri', amt:40},
+    {id:7, desc:'Emergency fund', cat:'saving', day:'Mon', amt:300},
+    {id:8, desc:'S&P 500 ETF', cat:'invest', day:'Wed', amt:200},
+  ];
+  const prevMon = new Date(currentMonday); prevMon.setDate(prevMon.getDate()-7);
+  allData[weekKey(prevMon)] = [
+    {id:9, desc:'Salary', cat:'income', day:'Mon', amt:2400},
+    {id:10, desc:'Bonus', cat:'income', day:'Fri', amt:500},
+    {id:11, desc:'Rent', cat:'bill', day:'Mon', amt:900},
+    {id:12, desc:'Utilities', cat:'bill', day:'Tue', amt:110},
+    {id:13, desc:'Savings', cat:'saving', day:'Mon', amt:300},
+    {id:14, desc:'ETF', cat:'invest', day:'Wed', amt:200},
+  ];
+  for (let i=2;i<6;i++) {
+    const m2 = new Date(currentMonday); m2.setDate(m2.getDate()-7*i);
+    allData[weekKey(m2)] = [
+      {id:100+i, desc:'Salary', cat:'income', day:'Mon', amt:2400+(i%2)*100},
+      {id:200+i, desc:'Rent', cat:'bill', day:'Mon', amt:900},
+      {id:300+i, desc:'Savings', cat:'saving', day:'Mon', amt:250+i*10},
+      {id:400+i, desc:'ETF', cat:'invest', day:'Wed', amt:150+i*10},
+    ];
+  }
+}
+
+seedDemo();
+
+let nextId = 500;
+function addEntry() {
+  const desc = document.getElementById('newDesc').value.trim();
+  const cat = document.getElementById('newCat').value;
+  const amt = parseFloat(document.getElementById('newAmt').value);
+  if (!desc || isNaN(amt) || amt <= 0) return;
+  const entries = getWeek(currentMonday);
+  entries.push({id: nextId++, desc, cat, day: DAYS[new Date().getDay()===0?6:new Date().getDay()-1], amt});
+  document.getElementById('newDesc').value = '';
+  document.getElementById('newAmt').value = '';
+  render();
+}
+
+function removeEntry(id) {
+  const k = weekKey(currentMonday);
+  allData[k] = (allData[k]||[]).filter(e => e.id !== id);
+  render();
+}
+
+function changeWeek(dir) {
+  currentMonday = new Date(currentMonday);
+  currentMonday.setDate(currentMonday.getDate() + dir*7);
+  render();
+}
+
+let barChart, doughnut, lineChart;
+
+function totals(entries) {
+  return {
+    income: entries.filter(e=>e.cat==='income').reduce((s,e)=>s+e.amt,0),
+    bill: entries.filter(e=>e.cat==='bill').reduce((s,e)=>s+e.amt,0),
+    saving: entries.filter(e=>e.cat==='saving').reduce((s,e)=>s+e.amt,0),
+    invest: entries.filter(e=>e.cat==='invest').reduce((s,e)=>s+e.amt,0),
+  };
+}
+
+function fmt(n) { return '$' + n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function render() {
+  document.getElementById('weekLabel').textContent = weekLabel(currentMonday);
+  const entries = getWeek(currentMonday);
+  const t = totals(entries);
+  const net = t.income - t.bill - t.saving - t.invest;
+  const savingsRate = t.income > 0 ? ((t.saving+t.invest)/t.income*100) : 0;
+
+  document.getElementById('metricGrid').innerHTML = `
+    <div class="metric"><div class="metric-label">Total income</div><div class="metric-value positive">${fmt(t.income)}</div></div>
+    <div class="metric"><div class="metric-label">Total bills</div><div class="metric-value negative">${fmt(t.bill)}</div></div>
+    <div class="metric"><div class="metric-label">Savings</div><div class="metric-value" style="color:#185FA5">${fmt(t.saving)}</div></div>
+    <div class="metric"><div class="metric-label">Investments</div><div class="metric-value" style="color:#534AB7">${fmt(t.invest)}</div></div>
+    <div class="metric"><div class="metric-label">Net cash flow</div><div class="metric-value ${net>=0?'positive':'negative'}">${fmt(net)}</div></div>
+    <div class="metric"><div class="metric-label">Savings rate</div><div class="metric-value">${savingsRate.toFixed(1)}%</div><div class="metric-sub">of income saved/invested</div></div>
+  `;
+
+  const tbody = document.getElementById('entryBody');
+  if (entries.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--color-text-tertiary);padding:20px">No entries this week. Add one below.</td></tr>';
+  } else {
+    tbody.innerHTML = entries.map(e => `
+      <tr>
+        <td>${e.desc}</td>
+        <td><span class="badge ${CAT_BADGE[e.cat]}">${CATS[e.cat]}</span></td>
+        <td style="color:var(--color-text-secondary)">${e.day}</td>
+        <td style="text-align:right;font-weight:500">${fmt(e.amt)}</td>
+        <td style="text-align:right"><button onclick="removeEntry(${e.id})" style="font-size:11px;padding:2px 8px;color:var(--color-text-secondary)">remove</button></td>
+      </tr>
+    `).join('');
+  }
+
+  const byDay = {};
+  DAYS.forEach(d => byDay[d] = {income:0,bill:0,saving:0,invest:0});
+  entries.forEach(e => { if(byDay[e.day]) byDay[e.day][e.cat] += e.amt; });
+
+  const barData = {
+    labels: DAYS,
+    datasets: [
+      {label:'Income', data: DAYS.map(d=>byDay[d].income), backgroundColor:'#1D9E75'},
+      {label:'Bills', data: DAYS.map(d=>byDay[d].bill), backgroundColor:'#D85A30'},
+      {label:'Savings', data: DAYS.map(d=>byDay[d].saving), backgroundColor:'#378ADD'},
+      {label:'Investments', data: DAYS.map(d=>byDay[d].invest), backgroundColor:'#7F77DD'},
+    ]
+  };
+  if (barChart) barChart.destroy();
+  barChart = new Chart(document.getElementById('barChart'), {
+    type:'bar', data: barData,
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{font:{size:11}}}, y:{ticks:{callback:v=>'$'+v, font:{size:11}}} } }
+  });
+
+  const donutData = [t.bill, t.saving, t.invest, Math.max(0,t.income-t.bill-t.saving-t.invest)];
+  if (doughnut) doughnut.destroy();
+  doughnut = new Chart(document.getElementById('doughnut'), {
+    type:'doughnut',
+    data:{ labels:['Bills','Savings','Investments','Remaining'],
+      datasets:[{data:donutData, backgroundColor:['#D85A30','#378ADD','#7F77DD','#B4B2A9'], borderWidth:0}] },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+fmt(ctx.raw)}}} }
+  });
+
+  const weeks = [];
+  for (let i=5;i>=0;i--) {
+    const m = new Date(currentMonday); m.setDate(m.getDate()-7*i);
+    const k = weekKey(m);
+    const ent = allData[k]||[];
+    const wt = totals(ent);
+    weeks.push({label: m.toLocaleDateString('en-US',{month:'short',day:'numeric'}), net: wt.income - wt.bill - wt.saving - wt.invest});
+  }
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type:'line',
+    data:{ labels: weeks.map(w=>w.label),
+      datasets:[{label:'Net flow', data:weeks.map(w=>w.net), borderColor:'#1D9E75', backgroundColor:'rgba(29,158,117,0.08)', fill:true, tension:0.35, pointRadius:4, pointBackgroundColor:'#1D9E75'}] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{font:{size:11}}}, y:{ticks:{callback:v=>'$'+v, font:{size:11}}} } }
+  });
+}
+
+render();
+</script>
